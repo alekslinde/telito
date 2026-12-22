@@ -4,19 +4,33 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, useColorScheme, Pressable } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, useColorScheme, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Device } from 'react-native-ble-plx';
 import { BigButton } from '../../components/BigButton';
+import { MissingRemote } from '../../components/MissingRemote';
 import { useRemotes } from '../../store/remotes';
-import { getBleManager, sendKeyToDevice, forgetWriteTarget, KEY_CODES } from '../../lib/ble';
+import {
+  connectToTv,
+  disconnectFromTv,
+  watchDisconnect,
+  sendKeyToDevice,
+  forgetWriteTarget,
+  KEY_CODES,
+} from '../../lib/ble';
 import { Colors, Sizes } from '../../theme';
 
 // Accessibility-first remote: 6 giant buttons above the fold
 // (Power, Vol +/-, Ch +/-, Mute). D-pad collapsed behind "More buttons"
 // so the first screen is never overwhelming.
+
+type Key = keyof typeof KEY_CODES;
+
+// What happened to the last button press. It stays on screen until the next
+// press: nothing here disappears on a timer, so a slow reader never misses it.
+type LastPress = { labelKey: string; ok: boolean; times: number };
 
 export default function RemoteScreen() {
   const { t } = useTranslation();
@@ -24,37 +38,59 @@ export default function RemoteScreen() {
   const scheme = useColorScheme();
   const c = scheme === 'dark' ? Colors.dark : Colors.light;
   const remote = useRemotes((s) => s.remotes.find((r) => r.id === id));
+  const deviceId = remote?.deviceId;
   const [device, setDevice] = useState<Device | null>(null);
+  const [connecting, setConnecting] = useState(true);
   const [showMore, setShowMore] = useState(false);
-  const [flash, setFlash] = useState(0);
+  const [last, setLast] = useState<LastPress | null>(null);
 
-  const reconnect = useCallback(async () => {
-    if (!remote) return;
+  // Only the newest attempt may touch state: an older one can still resolve
+  // after the screen has closed or a retry has started.
+  const attempt = useRef(0);
+
+  const connect = useCallback(async () => {
+    if (!deviceId) return;
+    const mine = ++attempt.current;
+    setConnecting(true);
+    let dev: Device | null = null;
     try {
-      const manager = getBleManager();
-      const dev = await manager.connectToDevice(remote.deviceId, { timeout: 8000 });
-      await dev.discoverAllServicesAndCharacteristics();
-      setDevice(dev);
+      dev = await connectToTv(deviceId);
     } catch {
-      setDevice(null);
+      dev = null;
     }
-  }, [remote]);
+    if (attempt.current !== mine) return;
+    setDevice(dev);
+    setConnecting(false);
+  }, [deviceId]);
 
   useEffect(() => {
-    // Reconnect on mount / remote change is intentional external-system sync.
+    if (!device) return;
+    // The TV can drop the link on its own (switched off, out of range).
+    const sub = watchDisconnect(device.id, () => setDevice(null));
+    return () => sub.remove();
+  }, [device]);
+
+  useEffect(() => {
+    if (!deviceId) return;
+    // Connect on open / remote change is intentional external-system sync.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    void reconnect();
-  }, [reconnect]);
+    void connect();
+    return () => {
+      // Leaving the screen: let go of the TV so the link does not sit open
+      // draining the battery, and stop any attempt still in flight.
+      attempt.current++;
+      disconnectFromTv(deviceId);
+    };
+  }, [connect, deviceId]);
 
-  useEffect(() => {
-    if (flash === 0) return;
-    const h = setTimeout(() => setFlash(0), 600);
-    return () => clearTimeout(h);
-  }, [flash]);
-
-  const press = async (key: keyof typeof KEY_CODES) => {
+  const press = async (key: Key, labelKey: string) => {
+    const failed = () => setLast({ labelKey, ok: false, times: 1 });
     if (!device) {
-      await reconnect();
+      // Say plainly that this press went nowhere, then try to get the link
+      // back. The key is not replayed later: a Power press landing ten
+      // seconds after it was tapped would be worse than pressing again.
+      failed();
+      if (!connecting) void connect();
       return;
     }
     try {
@@ -64,24 +100,22 @@ export default function RemoteScreen() {
       // tell a broken app from a broken TV needs the failure stated plainly.
       forgetWriteTarget(device.id);
       setDevice(null);
-      setFlash(0);
+      failed();
       return;
     }
-    // Counter, not the key name: pressing the same key twice must retrigger
-    // the confirmation rather than set an identical state value.
-    setFlash((n) => n + 1);
+    // Count repeats so pressing the same key again visibly changes the line
+    // (and is announced again) instead of leaving identical text.
+    setLast((prev) => ({
+      labelKey,
+      ok: true,
+      times: prev && prev.ok && prev.labelKey === labelKey ? prev.times + 1 : 1,
+    }));
   };
 
-  if (!remote) {
-    return (
-      <View style={[styles.wrap, { backgroundColor: c.background }]}>
-        <Text style={[styles.title, { color: c.text }]}>—</Text>
-      </View>
-    );
-  }
+  if (!remote) return <MissingRemote />;
 
   const btn = (
-    key: keyof typeof KEY_CODES,
+    key: Key,
     labelKey: string,
     icon: string,
     variant: 'primary' | 'secondary' | 'danger' = 'primary'
@@ -93,9 +127,15 @@ export default function RemoteScreen() {
       accessibilityHint={t('a11y.tap_hint')}
       icon={icon}
       variant={variant}
-      onPress={() => press(key)}
+      onPress={() => press(key, labelKey)}
     />
   );
+
+  const lastText = last
+    ? last.ok
+      ? `✓ ${t('remote.sent_key', { key: t(last.labelKey as never) })}${last.times > 1 ? ` ×${last.times}` : ''}`
+      : `✗ ${t('remote.not_sent', { key: t(last.labelKey as never) })}`
+    : '';
 
   return (
     <ScrollView style={{ backgroundColor: c.background }} contentContainerStyle={styles.wrap}>
@@ -104,20 +144,26 @@ export default function RemoteScreen() {
       </Text>
       <Text style={[styles.sub, { color: c.text }]}>{remote.tvModel}</Text>
 
-      {!device && (
-        <Pressable
-          accessibilityRole="button"
+      {/* Always mounted so screen readers announce every change inside it. */}
+      <View accessibilityLiveRegion="polite" style={styles.status}>
+        {connecting ? (
+          <View style={styles.row}>
+            <ActivityIndicator size="large" color={c.text} />
+            <Text style={[styles.statusText, { color: c.text }]}>{t('remote.connecting')}</Text>
+          </View>
+        ) : device ? (
+          <Text style={[styles.statusText, { color: c.text }]}>● {t('setup.connected')}</Text>
+        ) : null}
+        {!!lastText && <Text style={[styles.statusText, { color: c.text }]}>{lastText}</Text>}
+      </View>
+      {!connecting && !device && (
+        <BigButton
+          variant="secondary"
+          label={t('remote.disconnected')}
           accessibilityLabel={t('remote.disconnected')}
-          onPress={reconnect}
-          style={[styles.banner, { borderColor: c.border, backgroundColor: c.surface }]}
-        >
-          <Text style={[styles.bannerText, { color: c.text }]}>⚠️ {t('remote.disconnected')}</Text>
-        </Pressable>
-      )}
-      {flash !== 0 && (
-        <Text style={[styles.flash, { color: c.text }]} accessibilityLiveRegion="polite">
-          ✓ {t('remote.sent')}
-        </Text>
+          icon="⚠️"
+          onPress={connect}
+        />
       )}
 
       {btn('POWER', 'remote.power', '⏻', 'danger')}
@@ -133,8 +179,9 @@ export default function RemoteScreen() {
 
       <BigButton
         variant="secondary"
-        label={showMore ? '▲ ▲ ▲' : '▼ ▼ ▼'}
-        accessibilityLabel={showMore ? 'Hide extra buttons' : 'Show more buttons'}
+        label={showMore ? t('remote.less') : t('remote.more')}
+        accessibilityLabel={showMore ? t('remote.less') : t('remote.more')}
+        icon={showMore ? '▲' : '▼'}
         onPress={() => setShowMore((v) => !v)}
       />
 
@@ -167,9 +214,9 @@ const styles = StyleSheet.create({
   wrap: { padding: 20, paddingBottom: 40 },
   title: { fontSize: Sizes.fontHuge, fontWeight: '800' },
   sub: { fontSize: 20, marginBottom: 10 },
-  banner: { borderWidth: 3, borderRadius: Sizes.radius, padding: 16, marginVertical: 8 },
-  bannerText: { fontSize: 22, fontWeight: '700' },
-  flash: { fontSize: 20, marginVertical: 4 },
+  status: { marginVertical: 4 },
+  statusText: { fontSize: Sizes.fontBase, fontWeight: '700', lineHeight: 30, marginVertical: 2 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Sizes.gap },
   twoCol: { flexDirection: 'row' },
   dpad: { marginTop: 8 },
   dpadRow: {},

@@ -26,12 +26,23 @@
     "no_devices": "No TV found. Move closer and make sure Bluetooth is ON.",
     "connect": "Connect",
     "connected": "Connected!",
+    "connecting": "Connecting to {{name}}…",
+    "pick_device": "Choose your TV from the list below.",
+    "connect_failed": "Could not connect to {{name}}. Check the TV is ON and waiting to pair, then try again.",
+    "bluetooth_off": "Bluetooth is OFF. Turn it on in your phone settings, then tap “Find my TV”.",
+    "permission_denied": "This app needs your permission to find your TV. Allow it in your phone settings, then tap “Find my TV”.",
+    "open_settings": "Open phone settings",
+    "location_off": "Location is OFF. Older Android phones need it ON to find Bluetooth devices. Turn it on, then tap “Find my TV”.",
+    "unsupported": "This phone cannot use the kind of Bluetooth this app needs.",
     "name_label": "What should we call this remote?",
     "name_placeholder": "Example: Living room",
     "save": "Save remote",
+    "save_failed": "Could not save. Please try again.",
     "done": "Done — open my remote"
   },
   "remote": {
+    "title": "Remote",
+    "connecting": "Connecting to your TV…",
     "power": "Power on / off",
     "vol_up": "Volume louder",
     "vol_down": "Volume quieter",
@@ -46,7 +57,11 @@
     "back": "Go back",
     "home": "Home screen",
     "disconnected": "Not connected. Tap to reconnect.",
-    "sent": "Sent"
+    "sent_key": "Sent: {{key}}",
+    "not_sent": "“{{key}}” did not reach the TV.",
+    "more": "Show more buttons",
+    "less": "Hide extra buttons",
+    "not_found": "This remote is no longer saved."
   },
   "compat": {
     "samsung_ok": "Samsung TVs from 2018 work over Bluetooth.",

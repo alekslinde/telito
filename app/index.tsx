@@ -5,7 +5,7 @@
  */
 
 import { View, Text, StyleSheet, FlatList, Alert, useColorScheme } from 'react-native';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BigButton } from '../components/BigButton';
 import { useRemotes } from '../store/remotes';
@@ -56,12 +56,20 @@ export default function Home() {
                 <View style={{ flex: 1, marginRight: 6 }}>
                   <BigButton
                     variant="secondary"
+                    label={t('home.rename')}
+                    accessibilityLabel={`${t('home.rename')}: ${item.name}`}
+                    onPress={() => router.push(`/rename/${item.id}`)}
+                  />
+                </View>
+                <View style={{ flex: 1, marginLeft: 6 }}>
+                  <BigButton
+                    variant="secondary"
                     label={t('home.delete')}
                     accessibilityLabel={`${t('home.delete')}: ${item.name}`}
                     onPress={() =>
                       Alert.alert(t('home.delete_confirm'), item.name, [
                         { text: t('setup.back'), style: 'cancel' },
-                        { text: 'OK', onPress: () => removeRemote(item.id) },
+                        { text: t('home.delete'), style: 'destructive', onPress: () => void removeRemote(item.id) },
                       ])
                     }
                   />
@@ -80,7 +88,6 @@ export default function Home() {
           }
         />
       )}
-      <Link href="/onboarding/model" accessibilityLabel={t('home.add')} />
     </View>
   );
 }

@@ -26,12 +26,23 @@
     "no_devices": "Kein TV gefunden. Geh näher ran und schalte Bluetooth EIN.",
     "connect": "Verbinden",
     "connected": "Verbunden!",
+    "connecting": "Verbinde mit {{name}}…",
+    "pick_device": "Wähle deinen TV aus der Liste unten.",
+    "connect_failed": "Verbindung mit {{name}} fehlgeschlagen. Prüfe, ob der TV AN ist und auf die Kopplung wartet, und versuche es noch einmal.",
+    "bluetooth_off": "Bluetooth ist AUS. Schalte es in den Einstellungen deines Handys ein und tippe dann auf „Meinen TV finden“.",
+    "permission_denied": "Diese App braucht deine Erlaubnis, um deinen TV zu finden. Erteile sie in den Einstellungen deines Handys und tippe dann auf „Meinen TV finden“.",
+    "open_settings": "Handy-Einstellungen öffnen",
+    "location_off": "Der Standort ist AUS. Ältere Android-Handys brauchen ihn, um Bluetooth-Geräte zu finden. Schalte ihn ein und tippe dann auf „Meinen TV finden“.",
+    "unsupported": "Dieses Handy unterstützt die Bluetooth-Art nicht, die diese App braucht.",
     "name_label": "Wie soll diese Fernbedienung heißen?",
     "name_placeholder": "Beispiel: Wohnzimmer",
     "save": "Speichern",
+    "save_failed": "Speichern fehlgeschlagen. Bitte versuche es noch einmal.",
     "done": "Fertig — öffne meine Fernbedienung"
   },
   "remote": {
+    "title": "Fernbedienung",
+    "connecting": "Verbinde mit deinem TV…",
     "power": "An / Aus",
     "vol_up": "Lauter",
     "vol_down": "Leiser",
@@ -46,7 +57,11 @@
     "back": "Zurück",
     "home": "Startbildschirm",
     "disconnected": "Nicht verbunden. Zum Verbinden tippen.",
-    "sent": "Gesendet"
+    "sent_key": "Gesendet: {{key}}",
+    "not_sent": "„{{key}}“ ist nicht beim TV angekommen.",
+    "more": "Mehr Tasten anzeigen",
+    "less": "Zusätzliche Tasten ausblenden",
+    "not_found": "Diese Fernbedienung ist nicht mehr gespeichert."
   },
   "compat": {
     "samsung_ok": "Samsung TVs ab 2018 funktionieren über Bluetooth.",

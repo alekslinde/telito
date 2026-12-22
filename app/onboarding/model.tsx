@@ -5,10 +5,11 @@
  */
 
 import { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, useColorScheme } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, useColorScheme } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BigButton } from '../../components/BigButton';
+import { BigInput } from '../../components/BigInput';
 import { checkCompatibility } from '../../lib/tv-database';
 import { Colors, Sizes } from '../../theme';
 
@@ -24,20 +25,28 @@ export default function ModelScreen() {
   const [checked, setChecked] = useState<ReturnType<typeof checkCompatibility> | null>(null);
 
   const check = () => setChecked(checkCompatibility(model));
+  // Nothing typed yet: there is no verdict to give, only a prompt to type.
+  const verdict = checked && checked.protocol !== 'unknown';
 
   return (
-    <View style={[styles.wrap, { backgroundColor: c.background }]}>
+    // Scrolls so the result and Continue stay reachable at 200% text size.
+    <ScrollView
+      style={{ backgroundColor: c.background }}
+      contentContainerStyle={styles.wrap}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={[styles.step, { color: c.text }]}>{t('setup.step1')}</Text>
       <Text style={[styles.label, { color: c.text }]}>{t('setup.tv_label')}</Text>
-      <TextInput
-        style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surface }]}
+      <BigInput
         placeholder={t('setup.tv_placeholder')}
-        placeholderTextColor="#888"
         value={model}
-        onChangeText={setModel}
+        onChangeText={(v) => {
+          setModel(v);
+          // The verdict belongs to the text that was checked, not this one.
+          setChecked(null);
+        }}
+        onSubmitEditing={check}
         autoCapitalize="characters"
-        autoCorrect={false}
-        returnKeyType="done"
         accessibilityLabel={t('setup.tv_label')}
         accessibilityHint={t('setup.tv_help')}
         testID="tv-model-input"
@@ -45,51 +54,46 @@ export default function ModelScreen() {
       <Text style={[styles.help, { color: c.text }]}>{t('setup.tv_help')}</Text>
       <BigButton label={t('setup.check')} accessibilityLabel={t('setup.check')} icon="🔍" onPress={check} />
 
-      {checked && checked.brand !== '' && (
-        <View
-          style={[styles.result, { borderColor: c.border, backgroundColor: c.surface }]}
-          accessibilityLiveRegion="polite"
-        >
-          <Text style={[styles.resultText, { color: c.text }]}>
-            {checked.compatible
-              ? t('setup.compatible_yes', { brand: checked.brand })
-              : t('setup.compatible_no')}
-          </Text>
-          <Text style={[styles.help, { color: c.text }]}>{t(checked.noteKey as never)}</Text>
-          {!!t(checked.pairHintKey as never) && (
-            <Text style={[styles.help, { color: c.text }]}>{t(checked.pairHintKey as never)}</Text>
-          )}
-          {checked.compatible && (
-            <BigButton
-              label={t('setup.continue')}
-              accessibilityLabel={t('setup.continue')}
-              icon="→"
-              onPress={() =>
-                router.push({
-                  pathname: '/onboarding/connect',
-                  params: { model, brand: checked.brand },
-                })
-              }
-            />
-          )}
-        </View>
+      {/* Always mounted so screen readers announce the result when it arrives. */}
+      <View accessibilityLiveRegion="polite">
+        {checked && (
+          <View style={[styles.result, { borderColor: c.border, backgroundColor: c.surface }]}>
+            {verdict && (
+              <Text style={[styles.resultText, { color: c.text }]}>
+                {checked.compatible
+                  ? t('setup.compatible_yes', { brand: checked.brand })
+                  : t('setup.compatible_no')}
+              </Text>
+            )}
+            <Text style={[styles.help, { color: c.text }]}>{t(checked.noteKey as never)}</Text>
+            {!!t(checked.pairHintKey as never) && (
+              <Text style={[styles.help, { color: c.text }]}>{t(checked.pairHintKey as never)}</Text>
+            )}
+          </View>
+        )}
+      </View>
+      {checked?.compatible && (
+        <BigButton
+          label={t('setup.continue')}
+          accessibilityLabel={t('setup.continue')}
+          icon="→"
+          onPress={() =>
+            router.push({
+              pathname: '/onboarding/connect',
+              params: { model: model.trim(), brand: checked.brand },
+            })
+          }
+        />
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, padding: 20 },
+  wrap: { padding: 20, paddingBottom: 40 },
   step: { fontSize: 20, fontWeight: '600', marginBottom: 8 },
   label: { fontSize: 26, fontWeight: '800', marginBottom: 12 },
-  input: {
-    fontSize: 24,
-    borderWidth: 3,
-    borderRadius: Sizes.radius,
-    padding: 16,
-    minHeight: Sizes.minTouch,
-  },
   help: { fontSize: 20, lineHeight: 28, marginVertical: 10 },
   result: { borderWidth: 2, borderRadius: Sizes.radius, padding: 14, marginTop: 10 },
-  resultText: { fontSize: 22, fontWeight: '700' },
+  resultText: { fontSize: Sizes.fontBase, fontWeight: '700' },
 });

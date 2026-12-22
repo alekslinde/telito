@@ -6,10 +6,12 @@
 
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import '../i18n';
 import { useRemotes } from '../store/remotes';
 
 export default function Layout() {
+  const { t } = useTranslation();
   const load = useRemotes((s) => s.load);
   useEffect(() => {
     load();
@@ -22,11 +24,13 @@ export default function Layout() {
         animation: 'none',
       }}
     >
-      <Stack.Screen name="index" options={{ title: 'Telito' }} />
-      <Stack.Screen name="onboarding/model" options={{ title: 'Step 1: Your TV' }} />
-      <Stack.Screen name="onboarding/connect" options={{ title: 'Step 2: Connect' }} />
-      <Stack.Screen name="onboarding/save" options={{ title: 'Step 3: Name it' }} />
-      <Stack.Screen name="remote/[id]" options={{ title: 'Remote' }} />
+      <Stack.Screen name="index" options={{ title: t('app.title') }} />
+      {/* The step number is in each screen's body; a short header never truncates. */}
+      <Stack.Screen name="onboarding/model" options={{ title: t('home.add') }} />
+      <Stack.Screen name="onboarding/connect" options={{ title: t('home.add') }} />
+      <Stack.Screen name="onboarding/save" options={{ title: t('home.add') }} />
+      <Stack.Screen name="remote/[id]" options={{ title: t('remote.title') }} />
+      <Stack.Screen name="rename/[id]" options={{ title: t('home.rename') }} />
     </Stack>
   );
 }

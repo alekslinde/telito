@@ -26,12 +26,23 @@
     "no_devices": "No se encontró TV. Acércate y activa el Bluetooth.",
     "connect": "Conectar",
     "connected": "¡Conectado!",
+    "connecting": "Conectando con {{name}}…",
+    "pick_device": "Elige tu TV en la lista de abajo.",
+    "connect_failed": "No se pudo conectar con {{name}}. Comprueba que el TV está ENCENDIDO y esperando el emparejamiento, y vuelve a intentarlo.",
+    "bluetooth_off": "El Bluetooth está APAGADO. Actívalo en los ajustes del teléfono y luego pulsa “Buscar mi TV”.",
+    "permission_denied": "Esta app necesita tu permiso para buscar tu TV. Dáselo en los ajustes del teléfono y luego pulsa “Buscar mi TV”.",
+    "open_settings": "Abrir ajustes del teléfono",
+    "location_off": "La Ubicación está APAGADA. Los teléfonos Android antiguos la necesitan ENCENDIDA para encontrar dispositivos Bluetooth. Actívala y luego pulsa “Buscar mi TV”.",
+    "unsupported": "Este teléfono no puede usar el tipo de Bluetooth que esta app necesita.",
     "name_label": "¿Cómo llamamos a este mando?",
     "name_placeholder": "Ejemplo: Salón",
     "save": "Guardar mando",
+    "save_failed": "No se pudo guardar. Inténtalo de nuevo.",
     "done": "Listo — abrir mi mando"
   },
   "remote": {
+    "title": "Mando",
+    "connecting": "Conectando con tu TV…",
     "power": "Encender / apagar",
     "vol_up": "Subir volumen",
     "vol_down": "Bajar volumen",
@@ -46,7 +57,11 @@
     "back": "Atrás",
     "home": "Pantalla principal",
     "disconnected": "Sin conexión. Toca para reconectar.",
-    "sent": "Enviado"
+    "sent_key": "Enviado: {{key}}",
+    "not_sent": "“{{key}}” no llegó al TV.",
+    "more": "Mostrar más botones",
+    "less": "Ocultar botones extra",
+    "not_found": "Este mando ya no está guardado."
   },
   "compat": {
     "samsung_ok": "Los Samsung desde 2018 funcionan por Bluetooth.",

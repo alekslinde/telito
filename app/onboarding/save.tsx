@@ -4,11 +4,12 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
-import { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, useColorScheme } from 'react-native';
+import { useRef, useState } from 'react';
+import { Text, ScrollView, StyleSheet, useColorScheme } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BigButton } from '../../components/BigButton';
+import { BigInput } from '../../components/BigInput';
 import { useRemotes } from '../../store/remotes';
 import { Colors, Sizes } from '../../theme';
 
@@ -25,40 +26,59 @@ export default function SaveScreen() {
     deviceId: string;
   }>();
   const [name, setName] = useState('');
+  const [failed, setFailed] = useState(false);
+  const saving = useRef(false);
   const addRemote = useRemotes((s) => s.addRemote);
 
   const save = async () => {
-    const remote = await addRemote({
-      name: name.trim() || String(model) || 'TV',
-      tvModel: String(model),
-      brand: String(brand),
-      deviceId: String(deviceId),
-    });
-    router.replace(`/remote/${remote.id}`);
+    if (saving.current) return; // a double tap must not save the TV twice
+    saving.current = true;
+    setFailed(false);
+    try {
+      const remote = await addRemote({
+        name: name.trim() || String(model ?? '').trim() || t('remote.title'),
+        tvModel: String(model ?? ''),
+        brand: String(brand ?? ''),
+        deviceId: String(deviceId ?? ''),
+      });
+      // Setup is finished: drop its screens so Back from the remote goes to
+      // the list of remotes, not to step 2 of a setup that is already done.
+      if (router.canDismiss()) router.dismissAll();
+      router.push(`/remote/${remote.id}`);
+    } catch {
+      // Storage refused the write: say so rather than leave a dead button.
+      setFailed(true);
+      saving.current = false;
+    }
   };
 
   return (
-    <View style={[styles.wrap, { backgroundColor: c.background }]}>
+    <ScrollView
+      style={{ backgroundColor: c.background }}
+      contentContainerStyle={styles.wrap}
+      keyboardShouldPersistTaps="handled"
+    >
       <Text style={[styles.step, { color: c.text }]}>{t('setup.step3')}</Text>
       <Text style={[styles.label, { color: c.text }]}>{t('setup.name_label')}</Text>
-      <TextInput
-        style={[styles.input, { color: c.text, borderColor: c.border, backgroundColor: c.surface }]}
+      <BigInput
         placeholder={t('setup.name_placeholder')}
-        placeholderTextColor="#888"
         value={name}
         onChangeText={setName}
-        returnKeyType="done"
+        onSubmitEditing={save}
         accessibilityLabel={t('setup.name_label')}
         testID="remote-name-input"
       />
       <BigButton label={t('setup.save')} accessibilityLabel={t('setup.save')} icon="💾" onPress={save} />
-    </View>
+      <Text style={[styles.error, { color: c.text }]} accessibilityLiveRegion="polite">
+        {failed ? `⚠️ ${t('setup.save_failed')}` : ''}
+      </Text>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, padding: 20 },
+  wrap: { padding: 20, paddingBottom: 40 },
   step: { fontSize: 20, fontWeight: '600', marginBottom: 8 },
   label: { fontSize: 26, fontWeight: '800', marginBottom: 12 },
-  input: { fontSize: 24, borderWidth: 3, borderRadius: Sizes.radius, padding: 16, minHeight: Sizes.minTouch },
+  error: { fontSize: Sizes.fontBase, fontWeight: '700', lineHeight: 30, marginVertical: 8 },
 });
