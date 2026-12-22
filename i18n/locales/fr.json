@@ -26,12 +26,23 @@
     "no_devices": "Aucun TV trouvé. Rapprochez-vous et activez le Bluetooth.",
     "connect": "Connecter",
     "connected": "Connecté !",
+    "connecting": "Connexion à {{name}}…",
+    "pick_device": "Choisissez votre TV dans la liste ci-dessous.",
+    "connect_failed": "Connexion à {{name}} impossible. Vérifiez que le TV est ALLUMÉ et en attente d'appairage, puis réessayez.",
+    "bluetooth_off": "Le Bluetooth est ÉTEINT. Activez-le dans les réglages du téléphone, puis touchez « Trouver mon TV ».",
+    "permission_denied": "Cette appli a besoin de votre autorisation pour trouver votre TV. Donnez-la dans les réglages du téléphone, puis touchez « Trouver mon TV ».",
+    "open_settings": "Ouvrir les réglages du téléphone",
+    "location_off": "La localisation est ÉTEINTE. Les anciens téléphones Android en ont besoin pour trouver les appareils Bluetooth. Activez-la, puis touchez « Trouver mon TV ».",
+    "unsupported": "Ce téléphone ne peut pas utiliser le type de Bluetooth dont cette appli a besoin.",
     "name_label": "Comment appeler cette télécommande ?",
     "name_placeholder": "Exemple : Salon",
     "save": "Enregistrer",
+    "save_failed": "Enregistrement impossible. Veuillez réessayer.",
     "done": "Terminé — ouvrir ma télécommande"
   },
   "remote": {
+    "title": "Télécommande",
+    "connecting": "Connexion à votre TV…",
     "power": "Allumer / éteindre",
     "vol_up": "Volume plus fort",
     "vol_down": "Volume moins fort",
@@ -46,7 +57,11 @@
     "back": "Retour",
     "home": "Accueil",
     "disconnected": "Non connecté. Touchez pour reconnecter.",
-    "sent": "Envoyé"
+    "sent_key": "Envoyé : {{key}}",
+    "not_sent": "« {{key}} » n'est pas arrivé au TV.",
+    "more": "Afficher plus de boutons",
+    "less": "Masquer les boutons en plus",
+    "not_found": "Cette télécommande n'est plus enregistrée."
   },
   "compat": {
     "samsung_ok": "Les Samsung dès 2018 marchent en Bluetooth.",

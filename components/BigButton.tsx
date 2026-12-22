@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, Text, StyleSheet, useColorScheme, ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Colors, Sizes } from '../theme';
+import { Colors, Sizes, sharedStyles } from '../theme';
 
 // The only button in the app. Huge, high-contrast, screen-reader labelled.
 // 72px min target, 22sp min font, visible focus ring, haptic confirmation.
@@ -26,11 +26,13 @@ type Props = {
 export function BigButton({ label, accessibilityLabel, accessibilityHint, onPress, variant = 'primary', icon, style, testID }: Props) {
   const scheme = useColorScheme();
   const c = scheme === 'dark' ? Colors.dark : Colors.light;
+  // Keyboard, D-pad and switch users need to see where they are.
+  const [focused, setFocused] = useState(false);
 
   const bg =
     variant === 'primary' ? c.primary : variant === 'danger' ? c.danger : c.surface;
   const fg =
-    variant === 'primary' ? c.primaryText : variant === 'danger' ? '#FFFFFF' : c.text;
+    variant === 'primary' ? c.primaryText : variant === 'danger' ? c.dangerText : c.text;
 
   return (
     <Pressable
@@ -39,6 +41,8 @@ export function BigButton({ label, accessibilityLabel, accessibilityHint, onPres
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       onPress={() => {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         onPress();
@@ -47,6 +51,7 @@ export function BigButton({ label, accessibilityLabel, accessibilityHint, onPres
         styles.base,
         { backgroundColor: bg, borderColor: c.border, opacity: pressed ? 0.85 : 1 },
         variant === 'secondary' && { borderWidth: 3 },
+        focused && [sharedStyles.focusRing, { outlineColor: c.focus }],
         style,
       ]}
     >
