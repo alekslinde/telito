@@ -29,8 +29,11 @@ app/
     connect.tsx            ← Step 2: BLE scan + connect
     save.tsx                ← Step 3: name + save remote
   remote/[id].tsx         ← The remote control screen itself
+  rename/[id].tsx         ← Rename a saved remote (same shape as onboarding step 3)
 components/
   BigButton.tsx           ← The only button in the app — reuse it, don't invent new ones
+  BigInput.tsx            ← The only text field in the app — same rule
+  MissingRemote.tsx       ← Shown when a screen is opened for a remote that isn't saved
 lib/
   ble.ts                  ← BLE manager, permissions, key-send logic
   tv-database.ts          ← Offline brand/model → compatibility lookup
@@ -145,6 +148,7 @@ npm install                                           # install deps
 npx expo start                                          # dev server (Expo Go / dev client)
 npm run android / npm run ios                             # native run (expo run:*)
 npm run typecheck                                           # tsc --noEmit — must pass, strict + noUncheckedIndexedAccess
+npm test                                                      # node:test suites in __tests__/ (locales, TV database, conventions)
 npx expo-doctor                                                # config/native sanity check — should be 21/21
 npx expo export --platform android --output-dir /tmp/out        # the real build gate: bundles every module
 npx expo prebuild --platform ios|android                           # regenerate native projects after a config/plugin change
@@ -152,16 +156,18 @@ reuse lint                                                            # license 
 npm run add-language -- <code>                                          # scaffold a new i18n locale
 ```
 
-CI (`.github/workflows/ci.yml`) runs `expo-doctor`, `typecheck`, `expo
-export`, and `reuse lint` — all four should be green before merging.
+CI (`.github/workflows/ci.yml`) runs `expo-doctor`, `typecheck`, `npm test`,
+`expo export`, and `reuse lint` — all five should be green before merging.
 
 ---
 
 ## Notes
 
-- There are currently no automated tests (`npm test` / jest is not wired up
-  — don't assume a `test` script exists without checking `package.json`
-  first).
+- `npm test` runs zero-dependency `node:test` suites in `__tests__/` (no
+  jest): locale key parity, the TV database, and `conventions.test.ts`, which
+  fails on a `t()` key missing from `en.json`, a hex colour in a screen, or a
+  theme colour pair under 7:1. They cover pure logic only — nothing renders a
+  screen or touches BLE.
 - The BLE path has been verified at compile-time (bundles, native build
   succeeds) but not yet exercised against real hardware. Treat BLE changes
   as higher-risk until there's a device-tested confirmation.
